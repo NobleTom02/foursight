@@ -1,7 +1,8 @@
 """Import a legacy oblique-viewer project (shape/ + dtm/ + obliques/) into public/data/<name>/.
 
-    python scripts/import_legacy.py SRC NAME "Title" [--pick X Y N]
+    python scripts/import_legacy.py SRC NAME "Title" [--pick X Y N] [--start X Y]
 
+The imported project becomes the default (first in projects.json); --start is the point it opens on.
 SRC holds the server's project folders: shape/ (oblixoblix.shp/.dbf), dtm/ (dtm.txt ESRI grid) and,
 optionally, obliques/ (deep-zoom <photo>.xml + <photo>_files/). Only photos whose .xml is in SRC/obliques
 are published (all of them if that folder is missing). --pick prints the N best photos per side for X,Y,
@@ -120,9 +121,10 @@ def main():
     w("photos.json", keep); w("dtm.json", dtm); w("coverage.geojson", {"type": "FeatureCollection", "features": foot})
     w("project.json", {"name": name, "title": title, "epsg": f"EPSG:{epsg}", "proj4": PROJ4[epsg],
                        "extent": [min(xs), min(ys), max(xs), max(ys)], "flyingAzimuth": 0, "groundZ": ground,
-                       "photos": "photos.json", "dtm": "dtm.json", "coverage": "coverage.geojson", "layers": []})
+                       "photos": "photos.json", "dtm": "dtm.json", "coverage": "coverage.geojson", "layers": [],
+                       **({"start": [float(a) for a in sys.argv[sys.argv.index("--start") + 1:][:2]]} if "--start" in sys.argv else {})})
     idx = os.path.join("public", "data", "projects.json"); lst = [p for p in json.load(open(idx, encoding="utf-8")) if p["name"] != name]
-    json.dump(lst + [{"name": name, "title": title}], open(idx, "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump([{"name": name, "title": title}] + lst, open(idx, "w", encoding="utf-8"), ensure_ascii=False)  # first = opens by default
     print(f"{name}: {len(keep)} photos -> {out}")
 
 

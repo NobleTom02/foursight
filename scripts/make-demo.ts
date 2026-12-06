@@ -1,5 +1,5 @@
 // Generates public/data/demo/* : project, photos, terrain, layers, search index. Run: npm run demo
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
 import { lookAt, makePhoto } from "../src/camera.ts";
 import { BOXES, hill, topZ, ROADS } from "../src/scene.ts";
 
@@ -43,5 +43,6 @@ w("project.json", {
     { name: "Buildings", url: "buildings.geojson", color: "#ff7a00", fill: "rgba(255,122,0,0.25)", width: 2, labelField: "name" },
     { name: "Streets", url: "streets.geojson", color: "#ffee00", width: 3, labelField: "name" }],
 });
-writeFileSync("public/data/projects.json", JSON.stringify([{ name: "demo", title: "Demo town (synthetic)", camera: "virtual", date: "10/05/2024 – 02/06/2025" }]));
+const idx = "public/data/projects.json", others = existsSync(idx) ? JSON.parse(readFileSync(idx, "utf8")).filter((p: any) => p.name !== "demo") : [];
+writeFileSync(idx, JSON.stringify([...others, { name: "demo", title: "Demo town (synthetic)", camera: "virtual", date: "10/05/2024 – 02/06/2025" }]));
 console.log(photos.length, "photos");

@@ -8,6 +8,7 @@ export interface Project {
   name: string; title?: string; epsg: string; proj4?: string; extent: [number, number, number, number];
   flyingAzimuth: number; photos: string; dtm?: string; search?: string; coverage?: string; groundZ?: number;
   layers: LayerDef[]; base?: string; orthos?: { name: string; type: "xyz" | "geotiff"; url: string }[]; photoBase?: string;
+  start?: [number, number]; // point to open on
 }
 export interface Settings {
   footprint: boolean; counts: boolean; dtm: boolean; coverage: boolean; crosshair: boolean; layersOverObliques: boolean; resolutionGrid: boolean; showNadir: boolean;
