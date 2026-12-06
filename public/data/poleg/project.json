@@ -1,0 +1,1 @@
+{"name": "poleg", "title": "Poleg (A3 VisionMap, 2012)", "epsg": "EPSG:32636", "proj4": "+proj=utm +zone=36 +datum=WGS84 +units=m +no_defs", "extent": [675218.375, 3575129.75, 675807.375, 3575727.0], "flyingAzimuth": 0, "groundZ": 26.0, "photos": "photos.json", "dtm": "dtm.json", "coverage": "coverage.geojson", "layers": []}
