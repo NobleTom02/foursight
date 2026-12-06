@@ -12,7 +12,8 @@ function loadImage(p: Photo) {
   let r = imgs.get(p.id);
   if (!r) {
     r = new Promise(res => {
-      if (p.url) { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(blank(p)); im.src = resolve(p.url!); }
+      if (p.url?.toLowerCase().endsWith(".xml")) deepZoom(p, resolve(p.url)).then(res, () => res(blank(p)));
+      else if (p.url) { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(blank(p)); im.src = resolve(p.url!); }
       else setTimeout(() => { const c = document.createElement("canvas"); renderPhoto(p, c); res(c); }, 0); // demo: synthetic photo
     });
     imgs.set(p.id, r);
@@ -20,6 +21,26 @@ function loadImage(p: Photo) {
   }
   return r;
 }
+/** Stitch one level of a Deep Zoom (.xml + _files/<level>/<col>_<row>.<fmt>) image into a canvas.
+ *  ponytail: loads a single level (photo.maxLevel, else half resolution); per-tile streaming if full-res zoom is needed. */
+async function deepZoom(p: Photo & { maxLevel?: number }, url: string) {
+  const x = new DOMParser().parseFromString(await (await fetch(url)).text(), "text/xml");
+  const img = x.getElementsByTagName("Image")[0], size = x.getElementsByTagName("Size")[0];
+  const ts = +img.getAttribute("TileSize")!, ov = +img.getAttribute("Overlap")!, fmt = img.getAttribute("Format")!;
+  const W = +size.getAttribute("Width")!, H = +size.getAttribute("Height")!, top = Math.ceil(Math.log2(Math.max(W, H)));
+  const L = p.maxLevel ?? top - 1, f = 2 ** (top - L), w = Math.ceil(W / f), h = Math.ceil(H / f);
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d")!;
+  const base = url.replace(/\.xml$/i, "_files/") + L + "/";
+  const jobs = [];
+  for (let i = 0; i * ts < w; i++) for (let j = 0; j * ts < h; j++) jobs.push(new Promise<void>(ok => {
+    const t = new Image(); t.crossOrigin = "anonymous";
+    t.onload = () => { g.drawImage(t, i * ts - (i ? ov : 0), j * ts - (j ? ov : 0)); ok(); }; t.onerror = () => ok();
+    t.src = `${base}${i}_${j}.${fmt}`;
+  }));
+  await Promise.all(jobs);
+  return c;
+}
+
 function blank(p: Photo) { const c = document.createElement("canvas"); c.width = p.width; c.height = p.height; const g = c.getContext("2d")!; g.fillStyle = "#222"; g.fillRect(0, 0, p.width, p.height); g.fillStyle = "#f66"; g.fillText("image not found", 20, 30); return c; }
 
 const resCache = new Map<string, { col: number; row: number; cm: number }[]>();
